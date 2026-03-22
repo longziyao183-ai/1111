@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>完美贴心小助手</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #faf9f7;
+      --bg-warm: #fffefb;
+      --text-primary: #2d2a26;
+      --text-secondary: #8b8682;
+      --text-placeholder: #b8b3ad;
+      --accent-warm: #e8a855;
+      --accent-green: #5cb87a;
+      --accent-blue: #5b9bd5;
+      --shadow-soft: rgba(232, 168, 85, 0.12);
+      --radius-xl: 24px;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --safe-top: env(safe-area-inset-top, 20px);
+      --safe-bottom: env(safe-area-inset-bottom, 20px);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #e8e4de;
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 0;
+    }
+
+    /* iPhone 17 viewport container (393×852px per iOS 18 spec) */
+    .app-container {
+      width: 393px;
+      min-height: 852px;
+      max-height: 852px;
+      background: linear-gradient(180deg, #fffefb 0%, #faf6f0 50%, #f5f0e8 100%);
+      position: relative;
+      overflow: hidden;
+      border-radius: 36px;
+      box-shadow: 0 25px 80px rgba(0,0,0,0.15);
+    }
+
+    /* ========== INPUT UI ========== */
+    .view {
+      display: none;
+      width: 100%;
+      min-height: 852px;
+      padding: 48px 24px var(--safe-bottom);
+      flex-direction: column;
+    }
+    .view.active { display: flex; }
+
+    .input-view {
+      justify-content: center;
+      align-items: center;
+    }
+
+    .input-area {
+      width: 100%;
+      max-width: 345px;
+      margin-top: -40px;
+    }
+
+    .input-box {
+      width: 100%;
+      min-height: 180px;
+      padding: 20px 22px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1.5px solid rgba(232, 168, 85, 0.2);
+      border-radius: var(--radius-xl);
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--text-primary);
+      resize: none;
+      outline: none;
+      box-shadow: 0 4px 24px var(--shadow-soft);
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    .input-box::placeholder { color: var(--text-placeholder); }
+    .input-box:focus {
+      border-color: rgba(232, 168, 85, 0.5);
+      box-shadow: 0 6px 32px rgba(232, 168, 85, 0.18);
+    }
+
+    .submit-row {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 16px;
+    }
+
+    .btn-submit {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 24px;
+      background: linear-gradient(135deg, #e8a855 0%, #e0943a 100%);
+      color: white;
+      border: none;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(232, 168, 85, 0.4);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    .btn-submit:hover { transform: scale(1.02); }
+    .btn-submit:active { transform: scale(0.98); }
+
+    .star-icon {
+      display: inline-block;
+      animation: twinkle 1.5s ease-in-out infinite;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(0.95); }
+    }
+
+    /* ========== LOADING VIEW ========== */
+    .loading-view {
+      justify-content: center;
+      align-items: center;
+      padding: 40px 24px;
+    }
+
+    .robot-avatar {
+      width: 100px;
+      height: 100px;
+      margin-bottom: 32px;
+      position: relative;
+    }
+    .robot-face {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(145deg, #fff8ed 0%, #ffe8cc 100%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      box-shadow: 0 8px 32px rgba(232, 168, 85, 0.25);
+      border: 3px solid rgba(255, 255, 255, 0.9);
+    }
+    .breathing-ring {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 100%;
+      height: 100%;
+      border: 3px solid rgba(232, 168, 85, 0.3);
+      border-radius: 50%;
+      transform: translate(-50%, -50%) scale(1);
+      animation: breathe 2.5s ease-in-out infinite;
+    }
+    .breathing-ring:nth-child(2) { animation-delay: 0.5s; opacity: 0.6; }
+    .breathing-ring:nth-child(3) { animation-delay: 1s; opacity: 0.3; }
+    @keyframes breathe {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.3; }
+      50% { transform: translate(-50%, -50%) scale(1.15); opacity: 0.8; }
+    }
+
+    .loading-messages {
+      text-align: center;
+      min-height: 80px;
+    }
+    .loading-msg {
+      display: none;
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--text-secondary);
+    }
+    .loading-msg.active {
+      display: block;
+      animation: fadeIn 0.5s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .loading-msg .emoji { font-size: 18px; }
+
+    /* ========== OUTPUT VIEW ========== */
+    .output-view {
+      padding: 24px 20px var(--safe-bottom);
+      overflow-y: auto;
+    }
+
+    .ai-bubble {
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      margin-bottom: 20px;
+      border-left: 4px solid var(--accent-warm);
+      box-shadow: 0 4px 20px var(--shadow-soft);
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--text-primary);
+    }
+    .ai-bubble .highlight { color: var(--accent-warm); font-weight: 500; }
+
+    .output-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .output-editor {
+      width: 100%;
+      min-height: 320px;
+      padding: 20px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1.5px solid rgba(232, 168, 85, 0.2);
+      border-radius: var(--radius-lg);
+      font-size: 15px;
+      line-height: 1.8;
+      color: var(--text-primary);
+      resize: vertical;
+      outline: none;
+      margin-bottom: 20px;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .btn-confirm {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, var(--accent-green) 0%, #4aa869 100%);
+      color: white;
+      border: none;
+      border-radius: var(--radius-lg);
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(92, 184, 122, 0.35);
+      transition: transform 0.2s;
+    }
+    .btn-confirm:hover { transform: scale(1.01); }
+    .btn-confirm:active { transform: scale(0.99); }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- View 1: Input UI -->
+    <div id="view-input" class="view input-view active">
+      <div class="input-area">
+        <textarea class="input-box" placeholder="请粘贴甲方或团队的杂乱会议记录，小助来帮您整理..." id="input-text"></textarea>
+        <div class="submit-row">
+          <button class="btn-submit" id="btn-submit">
+            <span class="star-icon">✨</span>
+            一键智能梳理
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- View 2: Loading -->
+    <div id="view-loading" class="view loading-view">
+      <div class="robot-avatar">
+        <div class="breathing-ring"></div>
+        <div class="breathing-ring"></div>
+        <div class="breathing-ring"></div>
+        <div class="robot-face">🤖</div>
+      </div>
+      <div class="loading-messages">
+        <div class="loading-msg active" data-step="0">🤖 小助正在阅读您的杂乱语音记录...</div>
+        <div class="loading-msg" data-step="1">⏳ 正在为您提取 4 个核心痛点并过滤无效信息...</div>
+        <div class="loading-msg" data-step="2">⏳ 正在为您按专业模块进行排版润色...</div>
+        <div class="loading-msg" data-step="3">✅ 整理完成！耗时 2.5 秒。</div>
+      </div>
+    </div>
+
+    <!-- View 3: Output & Collaboration -->
+    <div id="view-output" class="view output-view">
+      <div class="ai-bubble">
+        我已经帮您提取了所有核心信息，并做好了基础排版！考虑到要发给内部团队，建议您可以把底稿里的<span class="highlight">「五彩斑斓的黑」</span>等词汇替换成咱们的专业术语，顺便看看给开发小哥的留言需不需要再委婉一点？在下方框内微调后即可提交啦！🌟
+      </div>
+      <div class="output-label">📋 快闪店项目修改清单</div>
+      <textarea class="output-editor" id="output-editor">主视觉颜色修改：王主任认为目前的绿色没有活力。需要换成更抓人眼球的颜色，或者客户常说的那种"五彩斑斓的黑"。
+
+线上H5页面修改：现在的步骤太多了，用户体验差。需要去掉注册和填验证码环节，改成扫码直接就能抽奖。
+
+线下展台材料修改：透明亚克力展台太贵导致预算超标。需要换成瓦楞纸或者别的便宜材料，但要求质感绝对不能掉。
+
+进度要求：今天下班前拉出本修改清单。
+
+给做H5的开发小哥的留言：
+你好，王主任反馈H5打卡页面的步骤太多了。要求把注册和验证码去掉，改成扫码直接抽奖。这个交互简化必须明天搞定，辛苦啦！</textarea>
+      <button class="btn-confirm" id="btn-confirm">确认修改并完成任务</button>
+    </div>
+  </div>
+
+  <script>
+    const viewInput = document.getElementById('view-input');
+    const viewLoading = document.getElementById('view-loading');
+    const viewOutput = document.getElementById('view-output');
+    const btnSubmit = document.getElementById('btn-submit');
+    const btnConfirm = document.getElementById('btn-confirm');
+    const inputText = document.getElementById('input-text');
+    const loadingMsgs = document.querySelectorAll('.loading-msg');
+
+    // Input -> Loading
+    btnSubmit.addEventListener('click', () => {
+      viewInput.classList.remove('active');
+      viewLoading.classList.add('active');
+
+      let step = 0;
+      const steps = [
+        { delay: 0, msg: 0 },
+        { delay: 1200, msg: 1 },
+        { delay: 2400, msg: 2 },
+        { delay: 3600, msg: 3 }
+      ];
+
+      steps.forEach(({ delay, msg }) => {
+        setTimeout(() => {
+          loadingMsgs.forEach((m, i) => m.classList.toggle('active', i === msg));
+          if (msg === 3) {
+            setTimeout(() => {
+              viewLoading.classList.remove('active');
+              viewOutput.classList.add('active');
+            }, 800);
+          }
+        }, delay);
+      });
+    });
+
+    // Output: confirm button feedback
+    btnConfirm.addEventListener('click', () => {
+      btnConfirm.textContent = '✓ 已提交';
+      btnConfirm.style.background = 'linear-gradient(135deg, #4aa869 0%, #3d9660 100%)';
+    });
+
+    // Rich text paste support
+    inputText.addEventListener('paste', (e) => {
+      const text = (e.clipboardData || window.clipboardData).getData('text');
+      if (text) {
+        e.preventDefault();
+        const start = inputText.selectionStart;
+        const end = inputText.selectionEnd;
+        const val = inputText.value;
+        inputText.value = val.slice(0, start) + text + val.slice(end);
+        inputText.selectionStart = inputText.selectionEnd = start + text.length;
+      }
+    });
+  </script>
+</body>
+</html>
